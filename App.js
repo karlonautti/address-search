@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, Button, Keyboard, View, TextInput, StyleSheet } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import * as Location from 'expo-location';
 
 const apiKey = process.env.EXPO_PUBLIC_API_KEY;
 
@@ -13,6 +14,31 @@ export default function App() {
     longitudeDelta: 0.0221,
   });
   const [markerCoord, setMarkerCoord] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        let { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("Permission denied", "No permission to access location");
+          return;
+        }
+
+        let location = await Location.getCurrentPositionAsync({});
+        const { latitude, longitude } = location.coords;
+
+        setRegion((prev) => ({
+          ...prev,
+          latitude,
+          longitude,
+        }));
+
+        setMarkerCoord({ latitude, longitude });
+      } catch (error) {
+        Alert.alert("Error", "Failed to get current location");
+      }
+    })();
+  }, []);
 
   const fetchCoordinates = async () => {
     if (!address.trim()) {
@@ -49,12 +75,12 @@ export default function App() {
   };
 
   return (
-    <View style={styles.container} >
+    <View style={styles.container}>
       <MapView style={styles.map} region={region}>
         {markerCoord && (
           <Marker
             coordinate={markerCoord}
-            title={address}
+            title={address || "Current location"}
           />
         )}
       </MapView>
